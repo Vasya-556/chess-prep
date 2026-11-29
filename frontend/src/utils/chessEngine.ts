@@ -1,5 +1,5 @@
 import { chessTypes } from "../types";
-import { messageStore } from "../stores";
+import { messageStore } from "../stores/messageStore";
 import { AppError } from "./appError";
 
 const ROOK_DIRECTIONS = [
@@ -241,8 +241,8 @@ const isSquareAttacked = (board: chessTypes.Piece[][], row: number, col: number,
     return false;
 }
 
-const getLegalMoves = (board: chessTypes.Piece[][], row: number, col: number, enPassantTarget: [number, number] | null, promotion: "queen" | "rook" | "bishop" | "knight", castlingRights: chessTypes.CastlingRights) => {
-    const piece = board[row][col];
+const getLegalMoves = (state: chessTypes.GameState, row: number, col: number) => {
+    const piece = state.board[row][col];
 
     if (piece.type === "none") {
         return [];
@@ -252,52 +252,52 @@ const getLegalMoves = (board: chessTypes.Piece[][], row: number, col: number, en
 
     switch (piece.type) {
         case "rook":
-            pseudoLegalMoves = slidingMoves(board, row, col, piece, ROOK_DIRECTIONS);
+            pseudoLegalMoves = slidingMoves(state.board, row, col, piece, ROOK_DIRECTIONS);
             break;
 
         case "bishop":
-            pseudoLegalMoves = slidingMoves(board, row, col, piece, BISHOP_DIRECTIONS);
+            pseudoLegalMoves = slidingMoves(state.board, row, col, piece, BISHOP_DIRECTIONS);
             break;
 
         case "queen":
-            pseudoLegalMoves = slidingMoves(board, row, col, piece, QUEEN_DIRECTIONS);
+            pseudoLegalMoves = slidingMoves(state.board, row, col, piece, QUEEN_DIRECTIONS);
             break;
 
         case "knight":
-            pseudoLegalMoves = stepMoves(board, row, col, piece, KNIGHT_OFFSETS);
+            pseudoLegalMoves = stepMoves(state.board, row, col, piece, KNIGHT_OFFSETS);
             break;
 
         case "king":
             pseudoLegalMoves = [
-                ...stepMoves(board, row, col, piece, KING_OFFESTS),
-                ...getCastlingMoves(board, piece.color, castlingRights),
+                ...stepMoves(state.board, row, col, piece, KING_OFFESTS),
+                ...getCastlingMoves(state.board, piece.color, state.castlingRights),
             ]
             break;
 
         case "pawn":
-            pseudoLegalMoves = pawnMoves(board, row, col, piece, enPassantTarget);
+            pseudoLegalMoves = pawnMoves(state.board, row, col, piece, state.enPassantTarget);
             break;
     }
 
     const opponentColor = piece.color === "white" ? "black" : "white";
 
     return pseudoLegalMoves.filter(move => {
-        const newBoard = board.map(r => r.map(p => ({ ...p })));
+        const newBoard = state.board.map(r => r.map(p => ({ ...p })));
 
         const [fromRow, fromCol] = move.from;
         const [toRow, toCol] = move.to;
 
         const isEnPassant = piece.type === "pawn" 
             && fromCol !== toCol
-            && board[toRow][toCol].type === "none"
-            && enPassantTarget !== null
-            && enPassantTarget[0] === toRow
-            && enPassantTarget[1] === toCol;
+            && state.board[toRow][toCol].type === "none"
+            && state.enPassantTarget !== null
+            && state.enPassantTarget[0] === toRow
+            && state.enPassantTarget[1] === toCol;
 
         const isPromotion = piece.type === "pawn" && toRow === (piece.color === "white" ? 0 : 7);
 
         newBoard[toRow][toCol] = {
-            type: isPromotion ? promotion : piece.type,
+            type: isPromotion ? state.promotion : piece.type,
             color: piece.color,
         };
         newBoard[fromRow][fromCol] = {
@@ -336,14 +336,14 @@ const isInCheck = (board: chessTypes.Piece[][], color: "white" | "black"): boole
     return isSquareAttacked(board, kingRow, kingCol, color === "white" ? "black" : "white");
 }
 
-const hasLegalMoves = (board: chessTypes.Piece[][], color: "white" | "black", enPassantTarget: [number, number] | null, promotion: "queen" | "rook" | "bishop" | "knight", castlingRights: chessTypes.CastlingRights): boolean => {
+const hasLegalMoves = (state: chessTypes.GameState, color: "white" | "black"): boolean => {
     const moves = [];
     for (let row = 0; row < 8; row++) {
         for (let col = 0; col < 8; col++) {
-            const piece = board[row][col];
+            const piece = state.board[row][col];
 
             if (piece.type !== "none" && piece.color === color){
-                moves.push(getLegalMoves(board, row, col, enPassantTarget, promotion, castlingRights));
+                moves.push(getLegalMoves(state, row, col));
             }
         }
     }
@@ -355,49 +355,49 @@ const hasLegalMoves = (board: chessTypes.Piece[][], color: "white" | "black", en
     return false;
 }
 
-const getGameStatus = (board: chessTypes.Piece[][], color: "white" | "black", enPassantTarget: [number, number] | null, promotion: "queen" | "rook" | "bishop" | "knight", castlingRights: chessTypes.CastlingRights): "check" | "checkmate" | "stalemate" | null => {
-    let state: "check" | "checkmate" | "stalemate" | null;
+const getGameStatus = (state: chessTypes.GameState, color: "white" | "black"): "check" | "checkmate" | "stalemate" | null => {
+    let gameState: "check" | "checkmate" | "stalemate" | null;
 
-    if (isInCheck(board, color)){
-        if (hasLegalMoves(board, color, enPassantTarget, promotion, castlingRights)){
-            state = "check";
+    if (isInCheck(state.board, color)){
+        if (hasLegalMoves(state, color)){
+            gameState = "check";
         }
         else {
-            state = "checkmate"
+            gameState = "checkmate"
         }
     }
     else {
-        if (hasLegalMoves(board, color, enPassantTarget, promotion, castlingRights)){
-            state = null;
+        if (hasLegalMoves(state, color)){
+            gameState = null;
         }
         else {
-            state = "stalemate"
+            gameState = "stalemate"
         }
     }
 
-    return state;
+    return gameState;
 }
 
-const applyMove = (board: chessTypes.Piece[][], move: chessTypes.Move, enPassantTarget: [number, number] | null, promotion: "queen" | "rook" | "bishop" | "knight", castlingRights: chessTypes.CastlingRights) => {
+const applyMove = (state: chessTypes.GameState, move: chessTypes.Move) => {
     const [fromRow, fromCol] = move.from;
     const [toRow, toCol] = move.to;
 
-    const piece = board[fromRow][fromCol];
+    const piece = state.board[fromRow][fromCol];
 
-    const capturedPiece = board[toRow][toCol];
-    updateCastlingMoves(move, piece, capturedPiece, castlingRights);
+    const capturedPiece = state.board[toRow][toCol];
+    const newCastlingRights = updateCastlingMoves(move, piece, capturedPiece, state.castlingRights);
 
-    const newBoard = board.map(row => row.map(piece => ({ ...piece })));
+    const newBoard = state.board.map(row => row.map(piece => ({ ...piece })));
 
     // enPassant
     const isEnPassant = piece.type === "pawn" 
         && fromCol !== toCol
-        && board[toRow][toCol].type === "none"
-        && enPassantTarget !== null
-        && enPassantTarget[0] === toRow
-        && enPassantTarget[1] === toCol
-        && board[fromRow][toCol].type === "pawn"
-        && board[fromRow][toCol].color !== piece.color;
+        && state.board[toRow][toCol].type === "none"
+        && state.enPassantTarget !== null
+        && state.enPassantTarget[0] === toRow
+        && state.enPassantTarget[1] === toCol
+        && state.board[fromRow][toCol].type === "pawn"
+        && state.board[fromRow][toCol].color !== piece.color;
 
     if (isEnPassant) {
         newBoard[fromRow][toCol] = {
@@ -414,7 +414,7 @@ const applyMove = (board: chessTypes.Piece[][], move: chessTypes.Move, enPassant
     const isPromotion = piece.type === "pawn" && toRow === (piece.color === "white" ? 0 : 7);
 
     newBoard[toRow][toCol] = {
-        type: isPromotion ? promotion : piece.type,
+        type: isPromotion ? state.promotion : piece.type,
         color: piece.color,
     }
 
@@ -436,11 +436,12 @@ const applyMove = (board: chessTypes.Piece[][], move: chessTypes.Move, enPassant
     };
 
     return {
+        ...state,
         newBoard,
         newEnPassantTarget,
+        newCastlingRights,
     };
 }
-
 
 const canCastle = (board: chessTypes.Piece[][], color: "white" | "black", side: "queen" | "king", castlingRights: chessTypes.CastlingRights): boolean => {
     const row = color === "white" ? 7 : 0;
@@ -530,56 +531,59 @@ const getCastlingMoves = (board: chessTypes.Piece[][], color: "white" | "black",
 const updateCastlingMoves = (move: chessTypes.Move, movingPiece: chessTypes.Piece, capturedPiece: chessTypes.Piece, castlingRights: chessTypes.CastlingRights) => {
     const [fromRow, fromCol] = move.from;
     const [toRow, toCol] = move.to;
+    const updatedCastlingRights = { ...castlingRights };
 
     if (movingPiece.type === "king") {
         if (movingPiece.color === "white") {
-            castlingRights.whiteKingMoved = true;
-            castlingRights.whiteKingSide = false;
-            castlingRights.whiteQueenSide = false;
+            updatedCastlingRights.whiteKingMoved = true;
+            updatedCastlingRights.whiteKingSide = false;
+            updatedCastlingRights.whiteQueenSide = false;
         }
         else {
-            castlingRights.blackKingMoved = true;
-            castlingRights.blackKingSide = false;
-            castlingRights.blackQueenSide = false;
-        }      
+            updatedCastlingRights.blackKingMoved = true;
+            updatedCastlingRights.blackKingSide = false;
+            updatedCastlingRights.blackQueenSide = false;
+        }
     }
 
     if (movingPiece.type === "rook") {
         if (fromRow === 7 && fromCol === 0){
-            castlingRights.whiteQueenSide = false;
+            updatedCastlingRights.whiteQueenSide = false;
         }
 
         if (fromRow === 7 && fromCol === 7){
-            castlingRights.whiteKingSide = false;
+            updatedCastlingRights.whiteKingSide = false;
         }
 
         if (fromRow === 0 && fromCol === 0){
-            castlingRights.blackQueenSide = false;
+            updatedCastlingRights.blackQueenSide = false;
         }
 
         if (fromRow === 0 && fromCol === 7){
-            castlingRights.blackKingSide = false;
+            updatedCastlingRights.blackKingSide = false;
         }
     }
 
     if (capturedPiece.type === "rook") {
         if (capturedPiece.color === "white") {
             if (toRow === 7 && toCol === 0) {
-                castlingRights.whiteQueenSide = false;
+                updatedCastlingRights.whiteQueenSide = false;
             }
             if (toRow === 7 && toCol === 7) {
-                castlingRights.whiteKingSide = false;
+                updatedCastlingRights.whiteKingSide = false;
             }
         }
         else {
             if (toRow === 0 && toCol === 0) {
-                castlingRights.blackQueenSide = false;
+                updatedCastlingRights.blackQueenSide = false;
             }
             if (toRow === 0 && toCol === 7) {
-                castlingRights.blackKingSide = false;
+                updatedCastlingRights.blackKingSide = false;
             }
         }
     }
+
+    return updatedCastlingRights;
 }
 
 const generateBoard = () => {

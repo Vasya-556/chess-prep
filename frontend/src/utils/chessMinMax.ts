@@ -214,48 +214,46 @@ const scanTheBoard = (board: chessTypes.Piece[][]) => {
     }
 }
 
-const zobristHash = (board: chessTypes.Piece[][], enPassantTarget: [number, number] | null, castlingRights: chessTypes.CastlingRights, 
-    turn: "white" | "black"): bigint => {
-    
+const zobristHash = (state: chessTypes.GameState, turn: "white" | "black"): bigint => {    
     let result: bigint = 0n;
 
-    for (let i = 0; i < board.length; i++) {
-        const row = board[i];
+    for (let i = 0; i < state.board.length; i++) {
+        const row = state.board[i];
         for (let j = 0; j < row.length; j++) {
-            result ^= piece(i, j, board[i][j]);
+            result ^= piece(i, j, state.board[i][j]);
         }
     }
 
-    if (enPassantTarget !== null){
-        if (enPassantTarget[0] === 3) {
-            result ^= hashTable[768 + enPassantTarget[1]]
+    if (state.enPassantTarget !== null){
+        if (state.enPassantTarget[0] === 3) {
+            result ^= hashTable[768 + state.enPassantTarget[1]]
         }
         else {
-            result ^= hashTable[776 + enPassantTarget[1]]
+            result ^= hashTable[776 + state.enPassantTarget[1]]
         }
     }
 
-    if (castlingRights.whiteKingMoved) {
+    if (state.castlingRights.whiteKingMoved) {
         result ^= hashTable[784];
     }
 
-    if (castlingRights.whiteKingSide) {
+    if (state.castlingRights.whiteKingSide) {
         result ^= hashTable[785];
     }
 
-    if (castlingRights.whiteQueenSide) {
+    if (state.castlingRights.whiteQueenSide) {
         result ^= hashTable[786];
     }
 
-    if (castlingRights.blackKingMoved) {
+    if (state.castlingRights.blackKingMoved) {
         result ^= hashTable[787];
     }
 
-    if (castlingRights.blackKingSide) {
+    if (state.castlingRights.blackKingSide) {
         result ^= hashTable[788];
     }
 
-    if (castlingRights.blackQueenSide) {
+    if (state.castlingRights.blackQueenSide) {
         result ^= hashTable[789];
     }
 
@@ -301,12 +299,11 @@ const moveOrdering = (board: chessTypes.Piece[][], moves: chessTypes.Move[]): ch
     return result;
 }
 
-const evaluatePossibleMoves = (depth: number, board: chessTypes.Piece[][], enPassantTarget: [number, number] | null, 
-    promotion: "queen" | "rook" | "bishop" | "knight", castlingRights: chessTypes.CastlingRights, 
+const evaluatePossibleMoves = (depth: number, state: chessTypes.GameState,
     turn: "white" | "black", alpha: number = -Infinity, beta: number = Infinity): 
     { score: number, bestMove: chessTypes.Move | null} => {
     
-    const positionHash = zobristHash(board, enPassantTarget, castlingRights, turn);
+    const positionHash = zobristHash(state, turn);
     const originalAlpa = alpha;
     const originalBeta = beta;
 
@@ -338,20 +335,20 @@ const evaluatePossibleMoves = (depth: number, board: chessTypes.Piece[][], enPas
         }
     }
 
-    const { whitePieces, blackPieces } = scanTheBoard(board);
+    const { whitePieces, blackPieces } = scanTheBoard(state.board);
     const legalMoves = [];
     let score: number = turn === "white" ? -Infinity : Infinity;
     let bestMove: chessTypes.Move | null = null;
 
     if (turn === "white"){
         for (let i = 0; i < whitePieces.length; i++) {
-            const moves = chessEngine.getLegalMoves(board, whitePieces[i].row, whitePieces[i].col, enPassantTarget, promotion, castlingRights);
+            const moves = chessEngine.getLegalMoves(state, whitePieces[i].row, whitePieces[i].col);
             legalMoves.push(moves);
         }
     }
     else {
         for (let i = 0; i < blackPieces.length; i++) {
-            const moves = chessEngine.getLegalMoves(board, blackPieces[i].row, blackPieces[i].col, enPassantTarget, promotion, castlingRights);
+            const moves = chessEngine.getLegalMoves(state, blackPieces[i].row, blackPieces[i].col);
             legalMoves.push(moves);
         }
     }
@@ -359,7 +356,7 @@ const evaluatePossibleMoves = (depth: number, board: chessTypes.Piece[][], enPas
     const parsedLegalMoves = legalMoves.flat();
     
     if (parsedLegalMoves.length <= 0) {
-        const status = chessEngine.getGameStatus(board, turn, enPassantTarget, promotion, castlingRights);
+        const status = chessEngine.getGameStatus(state, turn);
 
         if (status === "stalemate") {
             return {
@@ -378,18 +375,16 @@ const evaluatePossibleMoves = (depth: number, board: chessTypes.Piece[][], enPas
 
     if (depth <= 0) {
         return {
-            score: evaluateBoardMaterial(board) + evaluatePieceActivity(board),
+            score: evaluateBoardMaterial(state.board) + evaluatePieceActivity(state.board),
             bestMove: bestMove,
         }
     }
 
-    const sortedMoves = moveOrdering(board, parsedLegalMoves);
+    const sortedMoves = moveOrdering(state.board, parsedLegalMoves);
 
     for (let i = 0; i < sortedMoves.length; i++) {
-        const castlingRightsCopy = { ...castlingRights };
-
-        const { newBoard, newEnPassantTarget } = chessEngine.applyMove(board, sortedMoves[i], enPassantTarget, promotion, castlingRightsCopy);
-        let evaluatedBoard = evaluatePossibleMoves(depth - 1, newBoard, newEnPassantTarget, promotion, castlingRightsCopy, turn === "white" ? "black" : "white", alpha, beta);
+        const { newBoard, newEnPassantTarget, newCastlingRights } = chessEngine.applyMove(state, sortedMoves[i]);
+        let evaluatedBoard = evaluatePossibleMoves(depth - 1, {...state, board: newBoard, enPassantTarget: newEnPassantTarget, castlingRights: newCastlingRights}, turn === "white" ? "black" : "white", alpha, beta);
         
         if (evaluatedBoard.score > score && turn === "white") {
             bestMove = sortedMoves[i];
