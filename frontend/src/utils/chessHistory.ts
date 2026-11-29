@@ -1,6 +1,6 @@
 import { chessTypes } from "../types";
 import { chessEngine } from ".";
-import { messageStore } from "../stores";
+import { messageStore } from "../stores/messageStore";
 import { AppError } from "./appError";
 
 const convertColumnToFile = (col: number): string => {
@@ -12,11 +12,11 @@ const convertRowToRank = (row: number): number => {
     return Math.abs(row - 8);
 }
 
-const moveToNotation = (move: chessTypes.Move, status: string | null, position: chessTypes.Piece[][], promotion: "queen" | "rook" | "bishop" | "knight") => {
+const moveToNotation = (move: chessTypes.Move, status: string | null, state: chessTypes.GameState) => {
     const [fromRow, fromCol] = move.from;
     const [toRow, toCol] = move.to;
-    const currentPiece = position[fromRow][fromCol];
-    const capturedSquare = position[toRow][toCol];
+    const currentPiece = state.board[fromRow][fromCol];
+    const capturedSquare = state.board[toRow][toCol];
 
     const fromRank = convertRowToRank(fromRow);
     const fromFile = convertColumnToFile(fromCol);
@@ -59,27 +59,13 @@ const moveToNotation = (move: chessTypes.Move, status: string | null, position: 
                 continue;
             }
 
-            const candidatePiece = position[i][j];
+            const candidatePiece = state.board[i][j];
 
             if (candidatePiece.type !== currentPiece.type || candidatePiece.color !== currentPiece.color) {
                 continue;
             }
 
-            const candidateMoves = chessEngine.getLegalMoves(
-                position, 
-                i, 
-                j, 
-                null, 
-                promotion, 
-                {
-                    whiteKingMoved: false,
-                    blackKingMoved: false,
-                    whiteKingSide: true,
-                    whiteQueenSide: true,
-                    blackKingSide: true,
-                    blackQueenSide: true,
-                }
-            );
+            const candidateMoves = chessEngine.getLegalMoves(state, i, j);
             const canReach = candidateMoves.some(candidateMove => {
                 return candidateMove.to[0] === toRow && candidateMove.to[1] === toCol;
             });
@@ -98,7 +84,7 @@ const moveToNotation = (move: chessTypes.Move, status: string | null, position: 
                 return col === fromCol;
             });
 
-            if (isSameFile) {
+            if (!isSameFile) {
                 result += fromFile;
             }
             else if (!isSameRank) {
@@ -110,11 +96,20 @@ const moveToNotation = (move: chessTypes.Move, status: string | null, position: 
         }
     }
 
-    if (currentPiece.type === "pawn" && capturedSquare.type !== "none") {
-        result += fromFile;      
+    const isEnPassantCapture =
+        currentPiece.type === "pawn" &&
+        state.enPassantTarget !== null &&
+        state.enPassantTarget[0] === toRow &&
+        state.enPassantTarget[1] === toCol &&
+        fromCol !== toCol;
+
+    const isCapture = capturedSquare.type !== "none" || isEnPassantCapture;
+
+    if (currentPiece.type === "pawn" && isCapture) {
+        result += fromFile;
     }
 
-    if (capturedSquare.type !== "none") {
+    if (isCapture) {
         result += "x";
     }
 
@@ -124,7 +119,7 @@ const moveToNotation = (move: chessTypes.Move, status: string | null, position: 
     if (currentPiece.type === "pawn") {
         if (toRank === 8 || toRank === 1){
             let promotionPiece = "Q";
-            switch (promotion) {
+            switch (state.promotion) {
                 case "bishop":
                     promotionPiece = "B";
                     break;
@@ -160,7 +155,7 @@ const moveToNotation = (move: chessTypes.Move, status: string | null, position: 
     return result;
 }
 
-const notationToMove = (notation: string, color: "white" | "black", board: chessTypes.Piece[][], enPassantTarget: [number, number] | null, promotion: "queen" | "rook" | "bishop" | "knight", castlingRights: chessTypes.CastlingRights): { move: chessTypes.Move, board: chessTypes.Piece[][]} => {
+const notationToMove = (notation: string, color: "white" | "black", state: chessTypes.GameState): { move: chessTypes.Move, state: chessTypes.GameState} => {
     const isWhiteTurn = color === "white";
 
     const notation1 = notation.replace("+", "");
@@ -268,7 +263,7 @@ const notationToMove = (notation: string, color: "white" | "black", board: chess
 
         for (let i = 0; i < 8; i++) {
             for (let j = 0; j < 8; j++) {
-                const piece = board[i][j];
+                const piece = state.board[i][j];
 
                 if (piece.type !== pieceType) {
                     continue;
@@ -286,7 +281,7 @@ const notationToMove = (notation: string, color: "white" | "black", board: chess
                     continue;
                 }
 
-                const candidateMoves = chessEngine.getLegalMoves(board, i, j, enPassantTarget, promotion, castlingRights);
+                const candidateMoves = chessEngine.getLegalMoves(state, i, j);
 
                 const matchedMove = candidateMoves.find(move => {
                     return move.to[0] === toRank && move.to[1] === toFile;
@@ -311,47 +306,51 @@ const notationToMove = (notation: string, color: "white" | "black", board: chess
         throw new AppError(`Could not uniquely identify ${notation}`);
     }
 
-    const result = chessEngine.applyMove(board, move, enPassantTarget, promotion, castlingRights);
+    const result = chessEngine.applyMove(state, move);
 
     if (promotionType !== "none") {
         const [toRow, toCol] = move.to;
         result.newBoard[toRow][toCol].type = promotionType;
     }
 
+    const newGameState: chessTypes.GameState = {
+        ...state,
+        board: result.newBoard,
+        enPassantTarget: result.newEnPassantTarget,
+        castlingRights: result.newCastlingRights,
+    }
+
     return {
         move,
-        board: result.newBoard
+        state: newGameState,
     }
 }
 
-const PGNParser = (notation: string, enPassantTarget: [number, number] | null, promotion: "queen" | "rook" | "bishop" | "knight", castlingRights: chessTypes.CastlingRights): chessTypes.Move[][] => {
+const PGNParser = (notation: string, state: chessTypes.GameState): chessTypes.Move[][] => {
     // replace tags, comments, score, result
     notation = notation.replaceAll(/\{[\s\S]*?\}/g, "");
     notation = notation.replaceAll(/\[[\s\S]*?\]/g, "");
-    notation = notation.replaceAll(/\d-\d/g, "");
     notation = notation.replaceAll(/\d\/\d-\d\/\d/g, "");
+    notation = notation.replaceAll(/\d-\d/g, "");
     notation = notation.replaceAll("*", "");
     notation = notation.replaceAll("#", "");
     notation = notation.replaceAll("+", "");
 
     const hasVariations: boolean = notation.includes("(");
-    let board = chessEngine.generateBoard();
+    let currentState = {...state};
     const result: chessTypes.Move[][] = [[]];
 
     if (hasVariations) {
         let turn: "white" | "black" = "white";
         let currentLine = result[0];
-        let boardsBefore: chessTypes.Piece[][][] = [];
+        let statesBefore: chessTypes.GameState[] = [];
 
         const variationStack: [
             chessTypes.Move[],
-            chessTypes.Piece[][][],
-            chessTypes.Piece[][],
+            chessTypes.GameState[],
+            chessTypes.GameState,
             "white" | "black"
         ][] = [];
-
-        const cloneBoard = (board: chessTypes.Piece[][]): chessTypes.Piece[][] =>
-            board.map(row => row.map(piece => ({ ...piece })));
 
         const tokens = notation
             .replaceAll("(", " ( ")
@@ -368,22 +367,22 @@ const PGNParser = (notation: string, enPassantTarget: [number, number] | null, p
                     continue;
                 }
 
-                const variationBoard = cloneBoard(boardsBefore[moveIndex]);
+                const variationState = statesBefore[moveIndex];
                 const variationTurn: "white" | "black" = turn === "white" ? "black" : "white";
 
                 variationStack.push([
                     currentLine,
-                    boardsBefore,
-                    cloneBoard(board),
+                    statesBefore,
+                    currentState,
                     turn
                 ]);
 
                 currentLine = currentLine.slice(0, moveIndex);
-                boardsBefore = boardsBefore.slice(0, moveIndex);
+                statesBefore = statesBefore.slice(0, moveIndex);
 
                 result.push(currentLine);
 
-                board = variationBoard;
+                currentState = {...variationState};
                 turn = variationTurn;
 
                 continue;
@@ -396,7 +395,7 @@ const PGNParser = (notation: string, enPassantTarget: [number, number] | null, p
                     continue;
                 }
 
-                [currentLine, boardsBefore, board, turn] = context;
+                [currentLine, statesBefore, currentState, turn] = context;
 
                 continue;
             }
@@ -406,14 +405,13 @@ const PGNParser = (notation: string, enPassantTarget: [number, number] | null, p
                 continue;
             }
 
-            const boardBefore = cloneBoard(board);
+            statesBefore.push(currentState);
 
-            const { move, board: newBoard } = notationToMove(token, turn, board, enPassantTarget, promotion, castlingRights);
+            const moveResult = notationToMove(token, turn, currentState);
 
-            currentLine.push(move);
-            boardsBefore.push(boardBefore);
+            currentLine.push(moveResult.move);
+            currentState = moveResult.state;
 
-            board = newBoard;
             turn = turn === "white" ? "black" : "white";
         }
     }
@@ -430,10 +428,11 @@ const PGNParser = (notation: string, enPassantTarget: [number, number] | null, p
                     continue;
                 }
 
-                const { move, board: newBoard } = notationToMove(san, turn, board, enPassantTarget, promotion, castlingRights);
+                const moveResult = notationToMove(san, turn, currentState);
 
-                board = newBoard;
-                result[0].push(move);
+                currentState = moveResult.state;
+                result[0].push(moveResult.move);
+
                 turn = turn === "white" ? "black" : "white";
             }
         }
@@ -442,24 +441,24 @@ const PGNParser = (notation: string, enPassantTarget: [number, number] | null, p
     return result;
 };
 
-const buildHistory = (moveSet: chessTypes.Move[][], initialBoard: chessTypes.Piece[][], enPassantTarget: [number, number] | null, promotion: "queen" | "rook" | "bishop" | "knight", castlingRights: chessTypes.CastlingRights) => {
+const buildHistory = (moveSet: chessTypes.Move[][], state: chessTypes.GameState) => {
     const historyLines: chessTypes.HistoryLine[] = [];
-    const initEnPassantTarget = enPassantTarget;
-    const initCastlingRgihts = { ...castlingRights };
     
     for (const moves of moveSet) {
-        let newBoard = JSON.parse(JSON.stringify(initialBoard));
+        let currentState: chessTypes.GameState = {...state}
         const afterBoards: chessTypes.Piece[][][] = [];
 
-        enPassantTarget = initEnPassantTarget;
-        castlingRights = initCastlingRgihts;
-
         for (const move of moves) {
-            const result = chessEngine.applyMove(newBoard, move, enPassantTarget, promotion, castlingRights);
-            newBoard = result.newBoard;
-            enPassantTarget = result.newEnPassantTarget;
+            const result = chessEngine.applyMove(currentState, move);
             
-            afterBoards.push(JSON.parse(JSON.stringify(newBoard)));
+            currentState = {
+                ...currentState,
+                board: result.newBoard,
+                enPassantTarget: result.newEnPassantTarget,
+                castlingRights: result.newCastlingRights,
+            }
+
+            afterBoards.push(JSON.parse(JSON.stringify(currentState.board)));
         }
         const history: chessTypes.HistoryLine = { moves, afterBoards };
         historyLines.push(history);

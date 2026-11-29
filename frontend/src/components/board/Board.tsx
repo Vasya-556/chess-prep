@@ -13,37 +13,42 @@ import {
   chessHistory,
  } from "../../utils";
 import chessAiWorker from "../../workers/chessAi.worker?worker";
-import { messageStore } from "../../stores";
+import { 
+  messageStore,
+  gameStateStore,
+ } from "../../stores";
 
 type BoardProps = {
   side: "white" | "black"
 }
 
 function Board({ side }: BoardProps) {
-  const [board, setBoard] = useState<chessTypes.Piece[][]>(() => chessEngine.generateBoard());
   const [currentTurn, setCurrentTurn] = useState<"white" | "black">("white");
-  const [gameStatus, setGameStatus] = useState<"check" | "checkmate" | "stalemate" | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<{row: number, col: number} | null>(null);
   const [selectedLegalMoves, setSelectedLegalMoves] = useState<chessTypes.Move[]>([]);
-  const [promotion, setPromotion] = useState<"queen" | "rook" | "bishop" | "knight">("queen");
   const [historyIndex, setHistoryIndex] = useState<number>(0);
   const initialBoard = useMemo(() => chessEngine.generateBoard(), []);
   const [activeLineIndex, setActiveLineIndex] = useState<number>(0);
   const [historyBoard, setHistoryBoard] = useState<chessTypes.Piece[][]>(initialBoard);
   const [boardFlip, setBoardFlip] = useState<"white" | "black">(side);
   const [depth, setDepth] = useState<number>(1);
-  const enPassantTarget = useRef<[number, number] | null>(null);
-  const castlingRights = useRef({
-    whiteKingMoved: false,
-    blackKingMoved: false,
-    whiteKingSide: true,
-    whiteQueenSide: true,
-    blackKingSide: true,
-    blackQueenSide: true,
-  });
-  const [history] = useState<chessTypes.HistoryLine[]>(() => {
-    const initialEnPassantTarget: [number, number] | null = null;
-    const initialCastlingRights = {
+
+  const chessAiWorkerRef = useRef<Worker | null>(null);
+  const message = messageStore();
+  const gameState = gameStateStore();
+
+  const board = gameState.board;
+  const gameStatus = gameState.gameStatus;
+  const promotion = gameState.promotion;
+  const enPassantTarget = gameState.enPassantTarget;
+  const castlingRights = gameState.castlingRights;
+
+  const initialGameState = useMemo<chessTypes.GameState>(() => ({
+    board: initialBoard,
+    gameStatus: null,
+    enPassantTarget: null,
+    promotion,
+    castlingRights: {
       whiteKingMoved: false,
       blackKingMoved: false,
       whiteKingSide: true,
@@ -51,13 +56,28 @@ function Board({ side }: BoardProps) {
       blackKingSide: true,
       blackQueenSide: true,
     }
-
-    const moveSet = chessHistory.PGNParser(londonSystem, initialEnPassantTarget, promotion, { ...initialCastlingRights });
+  }), [initialBoard, promotion]);
+  const [history] = useState<chessTypes.HistoryLine[]>(() => {
+    const moveSet = chessHistory.PGNParser(londonSystem, initialGameState);
     
-    return chessHistory.buildHistory(moveSet, initialBoard, initialEnPassantTarget, promotion, { ...initialCastlingRights });
+    return chessHistory.buildHistory(moveSet, initialGameState);
   });
-  const chessAiWorkerRef = useRef<Worker | null>(null);
-  const message = messageStore();
+  const getHistoryState = (lineIndex: number, positionIndex: number) => {
+    let currentState = { ...initialGameState };
+
+    for (const move of history[lineIndex].moves.slice(0, positionIndex)) {
+      const result = chessEngine.applyMove(currentState, move);
+
+      currentState = {
+        ...currentState,
+        board: result.board,
+        enPassantTarget: result.enPassantTarget,
+        castlingRights: result.castlingRights,
+      }
+
+    }
+    return currentState;
+  }
 
   const displayBoard = (board: chessTypes.Piece[][]) => {
     const result = [];
@@ -66,6 +86,7 @@ function Board({ side }: BoardProps) {
       boardFlip === "white" ? i++ : i--) {
       const row = board[i]; 
       result.push(<div 
+        key={`Row-${Math.abs(8 - i)}`}
         style={{"display": "inline-flex",
           "width": "30px", 
           "height": "30px",
@@ -107,6 +128,7 @@ function Board({ side }: BoardProps) {
       result.push(<br key={`row-${i}`}/>);
     }
     result.push(<div
+      key={"Empty file"}
       style={{"display": "inline-flex",
         "width": "30px", 
         "height": "30px",
@@ -120,6 +142,7 @@ function Board({ side }: BoardProps) {
       boardFlip === "white" ? i++ : i--) {
       const abc = "abcdefgh";
       result.push(<div
+        key={`File-${abc[i]}`}
         style={{"display": "inline-flex",
           "width": "50px", 
           "height": "30px",
@@ -149,7 +172,7 @@ function Board({ side }: BoardProps) {
       }
       else if (selectedPiece.type !== "none" && selectedPiece.color === currentTurn){
         setSelectedSquare({row, col});
-        setSelectedLegalMoves(() => chessEngine.getLegalMoves(board, row, col, enPassantTarget.current, promotion, castlingRights.current));
+        setSelectedLegalMoves(() => chessEngine.getLegalMoves(gameState, row, col));
       }
       else {
         setSelectedSquare(null);
@@ -166,7 +189,7 @@ function Board({ side }: BoardProps) {
       }
   
       setSelectedSquare({row, col});
-      setSelectedLegalMoves(() => chessEngine.getLegalMoves(board, row, col, enPassantTarget.current, promotion, castlingRights.current));
+      setSelectedLegalMoves(() => chessEngine.getLegalMoves(gameState, row, col));
     }
   }
 
@@ -178,7 +201,7 @@ function Board({ side }: BoardProps) {
       return;
     }
     
-    const legalMoves = chessEngine.getLegalMoves(board, fromRow, fromCol, enPassantTarget.current, promotion, castlingRights.current);
+    const legalMoves = chessEngine.getLegalMoves(gameState, fromRow, fromCol);
 
     const requestedMove = legalMoves.find((m) => {
       return m.from[0] === fromRow && m.from[1] === fromCol && m.to[0] === toRow && m.to[1] === toCol;
@@ -188,37 +211,40 @@ function Board({ side }: BoardProps) {
       return;
     }
 
-    const { newBoard, newEnPassantTarget } = chessEngine.applyMove(board, requestedMove, enPassantTarget.current, promotion, castlingRights.current);
-    const status = chessEngine.getGameStatus(newBoard, currentTurn === "white" ? "black" : "white", newEnPassantTarget, promotion, castlingRights.current);
+    const { newBoard, newEnPassantTarget, newCastlingRights } = chessEngine.applyMove(gameState, requestedMove);
+
+    gameState.setBoard(newBoard);
+    gameState.setEnPassantTarget(newEnPassantTarget);
+    gameState.setCastlingRights(newCastlingRights);
+
+    const status = chessEngine.getGameStatus({...gameState, board: newBoard, enPassantTarget: newEnPassantTarget, castlingRights: newCastlingRights}, currentTurn === "white" ? "black" : "white");
     
-    enPassantTarget.current = newEnPassantTarget;
-    setBoard(newBoard);
     setCurrentTurn(currentTurn === "white" ? "black" : "white");
-    setGameStatus(status);
     setSelectedSquare(null);
     setSelectedLegalMoves([]);
+
+    gameState.setGameStatus(status);
   }
 
   const handleRestart = (e?: React.BaseSyntheticEvent) => {
     e?.preventDefault();
 
-    setBoard(chessEngine.generateBoard());
+    gameState.setBoard(chessEngine.generateBoard());
     setCurrentTurn("white");
-    setGameStatus(null);
+    gameState.setGameStatus(null);
     setSelectedSquare(null);
     setSelectedLegalMoves([]);
-    setPromotion("queen");
+    gameState.setPromotion("queen");
 
-    enPassantTarget.current = null;
-
-    castlingRights.current = {
+    gameState.setEnPassantTarget(null);
+    gameState.setCastlingRights({
       whiteKingMoved: false,
       blackKingMoved: false,
       whiteKingSide: true,
       whiteQueenSide: true,
       blackKingSide: true,
       blackQueenSide: true,
-    }
+    });
   }
 
   const getHistoryPosition = (history: chessTypes.HistoryLine[], initialBoard: chessTypes.Piece[][], lineIndex: number, positionIndex: number) => {
@@ -323,6 +349,10 @@ function Board({ side }: BoardProps) {
       return
     }
 
+    if (selectedLineIndex < 0 || selectedLineIndex > history.length) {
+      return;
+    }
+
     const selectedLine = history[selectedLineIndex];
     const activeLine = history[activeLineIndex];
 
@@ -377,8 +407,16 @@ function Board({ side }: BoardProps) {
       message.setText(event.message)
     }
 
+    const workerState: chessTypes.GameState = {
+      board,
+      gameStatus,
+      enPassantTarget,
+      promotion,
+      castlingRights,
+    }
+
     worker.postMessage({
-      depth, board, enPassantTarget: enPassantTarget.current, promotion, castlingRights: castlingRights.current, currentTurn
+      depth, state: workerState, currentTurn
     })
   }
 
@@ -430,7 +468,7 @@ function Board({ side }: BoardProps) {
         return;
       }
 
-      if (e.code === "ArrowUp") {
+      if (e.code === "ArrowDown") {
         handleSelectLine(history, initialBoard, activeLineIndex, variationIndexes[currentIndex -1], historyIndex);
         return;
       }
@@ -471,8 +509,8 @@ function Board({ side }: BoardProps) {
           type="radio"
           id="promotion-queen"
           name="promotion"
-          defaultChecked={true}
-          onChange={() => setPromotion("queen")}
+          checked={promotion === "queen"}
+          onChange={() => gameState.setPromotion("queen")}
         />
         <br/>
         <label htmlFor="promotion-rook">Rook</label>
@@ -480,7 +518,8 @@ function Board({ side }: BoardProps) {
           type="radio"
           id="promotion-rook"
           name="promotion"
-          onChange={() => setPromotion("rook")}
+          checked={promotion === "rook"}
+          onChange={() => gameState.setPromotion("rook")}
         />
         <br/>
         <label htmlFor="promotion-bishop">Bishop</label>
@@ -488,7 +527,8 @@ function Board({ side }: BoardProps) {
           type="radio"
           id="promotion-bishop"
           name="promotion"
-          onChange={() => setPromotion("bishop")}
+          checked={promotion === "bishop"}
+          onChange={() => gameState.setPromotion("bishop")}
         />
         <br/>
         <label htmlFor="promotion-knight">Knight</label>
@@ -496,7 +536,8 @@ function Board({ side }: BoardProps) {
           type="radio"
           id="promotion-knight"
           name="promotion"
-          onChange={() => setPromotion("knight")}
+          checked={promotion === "knight"}
+          onChange={() => gameState.setPromotion("knight")}
         />
       </div>
       <div>
@@ -509,9 +550,7 @@ function Board({ side }: BoardProps) {
           {(() => {
             const currentMove = history[activeLineIndex].moves[historyIndex];
 
-            const currentPosition = historyIndex === 0
-              ? initialBoard
-              : history[activeLineIndex].afterBoards[historyIndex - 1]
+            const currentPosition = getHistoryState(activeLineIndex, historyIndex);
             
             const variations = getAvailableVatiations(history, activeLineIndex, historyIndex);
 
@@ -520,19 +559,17 @@ function Board({ side }: BoardProps) {
                 <option value={activeLineIndex}>
                   {
                     currentMove
-                      ? chessHistory.moveToNotation(currentMove, null, currentPosition, promotion)
+                      ? chessHistory.moveToNotation(currentMove, null, currentPosition)
                       : "End of line"
                   }
                 </option>
                 {
                   variations.map(variation => {
-                    const position = historyIndex === 0
-                      ? initialBoard
-                      : history[variation.lineIndex].afterBoards[historyIndex-1];
+                    const positionState = getHistoryState(variation.lineIndex, historyIndex);
                     
                     return (
                       <option key={variation.lineIndex} value={variation.lineIndex}>
-                        {chessHistory.moveToNotation(variation.move, null, position, promotion)}
+                        {chessHistory.moveToNotation(variation.move, null, positionState)}
                       </option>
                     );
                   })

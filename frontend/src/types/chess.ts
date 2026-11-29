@@ -20,11 +20,20 @@ type CastlingRights = {
     whiteQueenSide: boolean; 
     blackKingSide: boolean; 
     blackQueenSide: boolean;
-}
+};
+
+type GameState = {
+    board: Piece[][],
+    gameStatus: "check" | "checkmate" | "stalemate" | null,
+    enPassantTarget: [number, number] | null,
+    promotion: "queen" | "rook" | "bishop" | "knight",
+    castlingRights: CastlingRights,
+};
 
 export type {
     Piece,
     Move,
     HistoryLine,
     CastlingRights,
+    GameState,
 }
