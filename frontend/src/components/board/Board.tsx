@@ -23,6 +23,7 @@ type BoardProps = {
 }
 
 function Board({ side }: BoardProps) {
+  const [mode, setMode] = useState<"ai" | "training" | "practice">("ai");
   const [currentTurn, setCurrentTurn] = useState<"white" | "black">("white");
   const [selectedSquare, setSelectedSquare] = useState<{row: number, col: number} | null>(null);
   const [selectedLegalMoves, setSelectedLegalMoves] = useState<chessTypes.Move[]>([]);
@@ -98,10 +99,18 @@ function Board({ side }: BoardProps) {
       for (let j = boardFlip === "white" ? 0 : board.length - 1;
         boardFlip === "white" ? j < row.length : j >= 0; 
         boardFlip === "white" ? j++ : j--) {
-        const isSelected = selectedSquare?.row === i && selectedSquare?.col === j;
-        const isLegalDestination = selectedLegalMoves.some((move) => {
+        let isSelected = selectedSquare?.row === i && selectedSquare?.col === j;
+        let isLegalDestination = selectedLegalMoves.some((move) => {
           return move.to[0] === i && move.to[1] === j;
         })
+
+        if (mode !== "ai") {
+          isLegalDestination = false;
+        }
+
+        if (mode !== "ai" && mode !== "practice") {
+          isSelected = false;
+        }
 
         result.push(<div
           key={`${i}-${j}`}
@@ -157,6 +166,35 @@ function Board({ side }: BoardProps) {
 
   const handleSquareClick = (row: number, col: number) => {
     if (currentTurn !== side){
+      return;
+    }
+
+    if (mode === "practice") {
+      const expectedMove = history[activeLineIndex]?.moves[historyIndex];
+
+      if (!expectedMove) {
+        return;
+      }
+
+      if (selectedSquare === null) {
+        if (expectedMove.from[0] !== row || expectedMove.from[1] !== col) {
+          return;
+        }
+
+        setSelectedSquare({row, col});
+        setSelectedLegalMoves([expectedMove]);
+      }
+      else {
+        if (expectedMove.to[0] === row && expectedMove.to[1] === col) {
+          executeMove(expectedMove);
+          setHistoryIndex(curr => curr + 1);
+        }
+        else {
+          setSelectedSquare(null);
+          setSelectedLegalMoves([]);
+        }
+      }
+
       return;
     }
 
@@ -226,6 +264,18 @@ function Board({ side }: BoardProps) {
     gameState.setGameStatus(status);
   }
 
+  const advanceOpponentMove = () => {
+    const expectedMove = history[activeLineIndex].moves[historyIndex];
+
+    if (!expectedMove) {
+      return;
+    }
+
+    executeMove(expectedMove);
+
+    setHistoryIndex(curr => curr + 1);
+  }
+
   const handleRestart = (e?: React.BaseSyntheticEvent) => {
     e?.preventDefault();
 
@@ -245,6 +295,21 @@ function Board({ side }: BoardProps) {
       blackKingSide: true,
       blackQueenSide: true,
     });
+
+    setActiveLineIndex(0);
+    setHistoryIndex(0);
+    setHistoryBoard(initialBoard);
+  }
+
+  const startNextLine = () => {
+    const nextLineIndex = activeLineIndex + 1;
+
+    if (nextLineIndex >= history.length) {
+      return;
+    }
+
+    handleRestart();
+    setActiveLineIndex(nextLineIndex);
   }
 
   const getHistoryPosition = (history: chessTypes.HistoryLine[], initialBoard: chessTypes.Piece[][], lineIndex: number, positionIndex: number) => {
@@ -346,10 +411,10 @@ function Board({ side }: BoardProps) {
 
   const handleSelectLine = (history: chessTypes.HistoryLine[], initialBoard: chessTypes.Piece[][] , activeLineIndex: number, selectedLineIndex: number, historyIndex: number) => {
     if (selectedLineIndex === activeLineIndex){
-      return
+      return;
     }
 
-    if (selectedLineIndex < 0 || selectedLineIndex > history.length) {
+    if (selectedLineIndex < 0 || selectedLineIndex >= history.length) {
       return;
     }
 
@@ -432,10 +497,23 @@ function Board({ side }: BoardProps) {
   }, []);
   
   useEffect(() => {
-    if (currentTurn !== side) {
-      aiMove();
+    if (mode === "practice") {
+      if (historyIndex >= history[activeLineIndex].moves.length) {
+        startNextLine();
+        return;
+      }
+
+      if (currentTurn !== side ) {
+        advanceOpponentMove();
+      }
     }
-  }, [currentTurn, gameStatus, side]);
+
+    if (currentTurn !== side) {
+      if (mode === "ai") {
+        aiMove();
+      }
+    }
+  }, [currentTurn, gameStatus, side, mode, activeLineIndex, historyIndex]);
 
   useEffect(() => {
     const handleKeyDown = (e :KeyboardEvent) => {
@@ -484,104 +562,152 @@ function Board({ side }: BoardProps) {
   return (
     <div className={styles.container}>
       <div>
+        <h2>Pick a mode: </h2>
+        <label htmlFor="mode-ai">VS AI</label>
+        <input 
+          type="radio"
+          id="mode-ai"
+          name="mode"
+          defaultChecked={true}
+          onChange={() => {
+            setMode("ai")
+            handleRestart();
+          }}
+        />
+        <label htmlFor="mode-training">Training</label>
+        <input 
+          type="radio"
+          id="mode-training"
+          name="mode"
+          onChange={() => {
+            setMode("training");
+            handleRestart();
+          }}
+        />
+        <label htmlFor="mode-practice">Practice</label>
+        <input 
+          type="radio"
+          id="mode-practice"
+          name="mode"
+          onChange={() => {
+            setMode("practice");
+            handleRestart();
+          }}
+        />
         <button onClick={handleRestart}>Restart</button>
         <button onClick={handleFlipBoard}>Flip board</button>
-        <label>Depth</label>
-        <input 
-          type="range"
-          min={1}
-          max={5}
-          value={depth}
-          onChange={(e) => setDepth(Number(e.target.value))}
-        ></input>
+          <div>
+            <p>Turn: {currentTurn}</p>
+            <p>Game status: {gameStatus === null ? "Game" : gameStatus}</p>
+          </div>
       </div>
-      <div>
-        <p>Turn: {currentTurn}</p>
-        <p>Game status: {gameStatus === null ? "Game" : gameStatus}</p>
-      </div>
-      <div className={styles.board}>
-        {displayBoard(board)}
-      </div>
-      <div>
-        <h2>Choose a promotion pawn</h2>
-        <label htmlFor="promotion-queen">Queen</label>
-        <input 
-          type="radio"
-          id="promotion-queen"
-          name="promotion"
-          checked={promotion === "queen"}
-          onChange={() => gameState.setPromotion("queen")}
-        />
-        <br/>
-        <label htmlFor="promotion-rook">Rook</label>
-        <input 
-          type="radio"
-          id="promotion-rook"
-          name="promotion"
-          checked={promotion === "rook"}
-          onChange={() => gameState.setPromotion("rook")}
-        />
-        <br/>
-        <label htmlFor="promotion-bishop">Bishop</label>
-        <input 
-          type="radio"
-          id="promotion-bishop"
-          name="promotion"
-          checked={promotion === "bishop"}
-          onChange={() => gameState.setPromotion("bishop")}
-        />
-        <br/>
-        <label htmlFor="promotion-knight">Knight</label>
-        <input 
-          type="radio"
-          id="promotion-knight"
-          name="promotion"
-          checked={promotion === "knight"}
-          onChange={() => gameState.setPromotion("knight")}
-        />
-      </div>
-      <div>
-        <button onClick={handleGoNext}>Next</button>
-        <button onClick={handleGoPrevious}>Previous</button>
-        <select
-          name="variations"
-          value={activeLineIndex}
-          onChange={(e) => handleSelectLine(history, initialBoard, activeLineIndex, Number(e.target.value), historyIndex)}>
-          {(() => {
-            const currentMove = history[activeLineIndex].moves[historyIndex];
+      {
+        mode === "ai"
+        ? 
+        <>
+          <div>
+            <label>Depth</label>
+            <input 
+              type="range"
+              min={1}
+              max={5}
+              value={depth}
+              onChange={(e) => setDepth(Number(e.target.value))}
+            ></input>
+          </div>
+          <div className={styles.board}>
+            {displayBoard(board)}
+          </div>
+          <div>
+            <h2>Choose a promotion pawn</h2>
+            <label htmlFor="promotion-queen">Queen</label>
+            <input 
+              type="radio"
+              id="promotion-queen"
+              name="promotion"
+              checked={promotion === "queen"}
+              onChange={() => gameState.setPromotion("queen")}
+            />
+            <br/>
+            <label htmlFor="promotion-rook">Rook</label>
+            <input 
+              type="radio"
+              id="promotion-rook"
+              name="promotion"
+              checked={promotion === "rook"}
+              onChange={() => gameState.setPromotion("rook")}
+            />
+            <br/>
+            <label htmlFor="promotion-bishop">Bishop</label>
+            <input 
+              type="radio"
+              id="promotion-bishop"
+              name="promotion"
+              checked={promotion === "bishop"}
+              onChange={() => gameState.setPromotion("bishop")}
+            />
+            <br/>
+            <label htmlFor="promotion-knight">Knight</label>
+            <input 
+              type="radio"
+              id="promotion-knight"
+              name="promotion"
+              checked={promotion === "knight"}
+              onChange={() => gameState.setPromotion("knight")}
+            />
+          </div>
+        </> 
+        :
+        <>
+          {
+            mode === "training" 
+            ?
+            <div>
+              <button onClick={handleGoNext}>Next</button>
+              <button onClick={handleGoPrevious}>Previous</button>
+              <select
+                name="variations"
+                value={activeLineIndex}
+                onChange={(e) => handleSelectLine(history, initialBoard, activeLineIndex, Number(e.target.value), historyIndex)}>
+                {(() => {
+                  const currentMove = history[activeLineIndex].moves[historyIndex];
 
-            const currentPosition = getHistoryState(activeLineIndex, historyIndex);
-            
-            const variations = getAvailableVatiations(history, activeLineIndex, historyIndex);
+                  const currentPosition = getHistoryState(activeLineIndex, historyIndex);
+                  
+                  const variations = getAvailableVatiations(history, activeLineIndex, historyIndex);
 
-            return (
-              <>
-                <option value={activeLineIndex}>
-                  {
-                    currentMove
-                      ? chessHistory.moveToNotation(currentMove, null, currentPosition)
-                      : "End of line"
-                  }
-                </option>
-                {
-                  variations.map(variation => {
-                    const positionState = getHistoryState(variation.lineIndex, historyIndex);
-                    
-                    return (
-                      <option key={variation.lineIndex} value={variation.lineIndex}>
-                        {chessHistory.moveToNotation(variation.move, null, positionState)}
+                  return (
+                    <>
+                      <option value={activeLineIndex}>
+                        {
+                          currentMove
+                            ? chessHistory.moveToNotation(currentMove, null, currentPosition)
+                            : "End of line"
+                        }
                       </option>
-                    );
-                  })
-                }
-              </>
-            )
-          })()}
-        </select>
-      </div>
-      <div className={styles.board}>
-        {displayBoard(historyBoard)}
-      </div>
+                      {
+                        variations.map(variation => {
+                          const positionState = getHistoryState(variation.lineIndex, historyIndex);
+                          
+                          return (
+                            <option key={variation.lineIndex} value={variation.lineIndex}>
+                              {chessHistory.moveToNotation(variation.move, null, positionState)}
+                            </option>
+                          );
+                        })
+                      }
+                    </>
+                  )
+                })()}
+              </select>
+            </div> 
+            : <></>
+          }
+          <div className={styles.board}>
+            {displayBoard(mode === "practice" ? board : historyBoard)}
+          </div>
+        </>
+      }
     </div>
   )
 }
