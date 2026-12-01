@@ -9,7 +9,7 @@ function Home() {
 
   return (
     <div className={styles.container}>
-      <div>
+      <div className={styles.errorMessage}>
         {
           message.text !== ""
           ? <div>
@@ -18,7 +18,7 @@ function Home() {
           : <></>
         }
       </div>
-      <div>
+      <div className={styles.howToUse}>
         <button onClick={() => setIsHowToUse(curr => !curr)}>How to use</button>
         {
           isHowToUse ?
@@ -45,9 +45,7 @@ function Home() {
           : <></>
         }
       </div>
-      <div>
-        <Board/>
-      </div>
+      <Board/>
     </div>
   )
 }

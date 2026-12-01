@@ -1,0 +1,112 @@
+.container {
+    --square-size: 30px;
+    --piece-size: calc(var(--square-size)*0.6);
+}
+
+@media (min-width: 768px) {
+    .container {
+        --square-size: 40px;
+        --piece-size: calc(var(--square-size)*0.6);
+    }
+}
+
+@media (min-width: 1024px) {
+    .container {
+        --square-size: 50px;
+        --piece-size: calc(var(--square-size)*0.6);
+    }
+}
+
+.rankLabel {
+    display: inline-flex;
+    width: var(--piece-size);
+    height: var(--piece-size);
+    vertical-align: middle;
+    justify-content: center;
+    align-items: center;
+}
+
+.selectedSquare, .highlightedSquare, .lightSquare, .darkSquare {
+    display: inline-flex;
+    width: var(--square-size);
+    height: var(--square-size);
+    justify-content: center;
+    align-items: center;
+    border: 1px solid black;
+    vertical-align: middle;
+}
+
+.selectedSquare {
+    background-color: yellow;
+}
+
+.highlightedSquare {
+    background-color: blue;
+}
+
+.lightSquare {
+    background-color: red;
+}
+
+.darkSquare {
+    background-color: green;
+}
+
+.chessPiece {
+    width: var(--piece-size);
+    height: var(--piece-size);
+}
+
+.emptyCorner {
+    display: inline-flex;
+    vertical-align: middle;
+    justify-content: center;
+    align-items: center;
+    width: var(--piece-size);
+    height: var(--piece-size);
+}
+
+.fileLabel {
+    display: inline-flex;
+    width: var(--square-size);
+    height: var(--piece-size);
+    vertical-align: middle;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+
+}
+
+.controlls {
+
+}
+
+.sidePicker {
+
+}
+
+.openingPicker {
+
+}
+
+.modePicker {
+
+}
+
+.controllsContainer {
+
+}
+
+.aiMode {
+
+}
+
+.board {
+
+}
+
+.trainingMode {
+
+}

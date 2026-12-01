@@ -87,13 +87,7 @@ function Board() {
       const row = board[i]; 
       result.push(<div 
         key={`Row-${Math.abs(8 - i)}`}
-        style={{"display": "inline-flex",
-          "width": "30px", 
-          "height": "30px",
-          "verticalAlign": "middle", 
-          "justifyContent": "center",
-          "alignItems": "center",
-        }}
+        className={styles.rankLabel}
       >{Math.abs(8 - i)}</div>);
       for (let j = boardFlip === "white" ? 0 : board.length - 1;
         boardFlip === "white" ? j < row.length : j >= 0; 
@@ -114,22 +108,13 @@ function Board() {
         result.push(<div
           key={`${i}-${j}`}
           onClick={() => handleSquareClick(i, j)}
-          style={{"display": "inline-flex", 
-            "verticalAlign": "middle", 
-            "backgroundColor": isSelected ? "yellow" : isLegalDestination ? "blue" : ((i+j)%2 === 0 ? "red" : "green"), 
-            "width": "50px", 
-            "height": "50px",
-            "justifyContent": "center",
-            "alignItems": "center",
-            "border": "1px solid black",
-          }}>{
+          className={isSelected ? styles.selectedSquare : isLegalDestination ? styles.highlightedSquare : ((i+j)%2 === 0 ? styles.lightSquare : styles.darkSquare)}
+          >{
           board[i][j].type === "none"
             ? ""
             : <img
+              className={styles.chessPiece}
               src={`${appConfig.isProd ? "" : "chess-prep/"}assets/${board[i][j].color}_${board[i][j].type}.svg`}
-              // src={"chess-prep/assets/" + board[i][j].color + "_" + board[i][j].type + ".svg"}
-              width="30px"
-              height="30px"
             />
         }</div>);
       }
@@ -137,13 +122,7 @@ function Board() {
     }
     result.push(<div
       key={"Empty file"}
-      style={{"display": "inline-flex",
-        "width": "30px", 
-        "height": "30px",
-        "verticalAlign": "middle", 
-        "justifyContent": "center",
-        "alignItems": "center",
-      }}
+      className={styles.emptyCorner}
     ></div>);
     for (let i = boardFlip === "white" ? 0 : board.length - 1; 
       boardFlip === "white" ? i < board.length : i >= 0;
@@ -151,13 +130,7 @@ function Board() {
       const abc = "abcdefgh";
       result.push(<div
         key={`File-${abc[i]}`}
-        style={{"display": "inline-flex",
-          "width": "50px", 
-          "height": "30px",
-          "verticalAlign": "middle", 
-          "justifyContent": "center",
-          "alignItems": "center",
-        }}
+        className={styles.fileLabel}
       >{abc[i]}</div>)
     }
     return result;
@@ -568,8 +541,8 @@ function Board() {
 
   return (
     <div className={styles.container}>
-      <div>
-        <div>
+      <div className={styles.controlls}>
+        <div className={styles.sidePicker}>
           <h2>Choose a side</h2>
           <label htmlFor="white-side">White</label>
           <input 
@@ -597,7 +570,7 @@ function Board() {
             }}
           />
         </div>
-        <div>
+        <div className={styles.openingPicker}>
           <h2>Choose an opening</h2>
           {
             side === "white"
@@ -646,7 +619,7 @@ function Board() {
           }
         </div>
       </div>
-      <div>
+      <div className={styles.modePicker}>
         <h2>Pick a mode: </h2>
         <label htmlFor="mode-ai">VS AI</label>
         <input 
@@ -679,6 +652,8 @@ function Board() {
             handleRestart();
           }}
         />
+      </div>
+      <div className={styles.controllsContainer}>
         <button onClick={handleRestart}>Restart</button>
         <button onClick={handleFlipBoard}>Flip board</button>
           <div>
@@ -689,7 +664,7 @@ function Board() {
       {
         mode === "ai"
         ? 
-        <>
+        <div className={styles.aiMode}>
           <div>
             <label>Depth</label>
             <input 
@@ -741,13 +716,13 @@ function Board() {
               onChange={() => gameState.setPromotion("knight")}
             />
           </div>
-        </> 
+        </div> 
         :
         <>
           {
             mode === "training" 
             ?
-            <div>
+            <div className={styles.trainingMode}>
               <button onClick={handleGoNext}>Next</button>
               <button onClick={handleGoPrevious}>Previous</button>
               <select
