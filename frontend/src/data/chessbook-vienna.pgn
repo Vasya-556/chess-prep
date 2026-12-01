@@ -1,0 +1,21 @@
+[Event "Chessbook Vienna Game repertoire (1400-1600)"]
+[Site "https://chessbook.com/courses/vienna"]
+[Annotator "Chessbook"]
+[Result "*"]
+
+1. e4 e5 2. Nc3 Nc6 ( 2... Nf6 3. f4 exf4 ( 3... d6 4. Nf3 Nc6 ( 4... Bg4 5. h3
+Bxf3 6. Qxf3 ) 5. Bb5 Bd7 6. d3 ) ( 3... Nc6 4. fxe5 Nxe5 5. d4 Nc6 ( 5... Ng6
+6. e5 Ng8 7. Nf3 ) 6. e5 Ng8 7. Nf3 ) ( 3... d5 4. fxe5 Nxe4 5. Qf3 Nxc3 (
+5... Nc6 6. Bb5 ) 6. bxc3 ) ( 3... Bb4 4. fxe5 ) ( 3... Bc5 4. fxe5 ) 4. e5 Ng8
+( 4... Qe7 5. Qe2 Ng8 6. Nf3 ) 5. Nf3 d6 ( 5... Nc6 6. d4 ) 6. d4 dxe5 7. Qe2 )
+( 2... d6 3. Bc4 Nc6 ( 3... Nf6 4. d3 Nc6 ( 4... Be7 5. Nge2 Nc6 ( 5... O-O
+6. O-O Nc6 7. f4 ) 6. O-O O-O ) 5. Nge2 Be7 ) ( 3... Be6 4. Bb3 ) ( 3... c6
+4. d4 ) ( 3... Be7 4. d3 Nf6 ) 4. d3 Nf6 ( 4... Be6 5. Bb3 ) ) ( 2... Bc5 3. f4
+exf4 ( 3... d6 4. Nf3 exf4 ( 4... Nc6 5. Na4 ) 5. d4 ) ( 3... Nf6 ) 4. Nf3 d6 )
+( 2... Bb4 3. d4 Bxc3+ ( 3... exd4 4. Qxd4 ) 4. bxc3 exd4 5. cxd4 ) ( 2... c6
+3. d4 exd4 4. Qxd4 ) 3. Bc4 Nf6 ( 3... Bc5 4. Qg4 Qf6 ( 4... g6 5. Qf3 Nf6
+6. Nge2 ) ( 4... d5 5. Qxg7 ) ( 4... Kf8 5. Qf3 ) 5. Nd5 Qxf2+ 6. Kd1 ) (
+3... d6 ) ( 3... Bb4 4. Qg4 Qf6 5. Nd5 ) ( 3... h6 4. d3 Nf6 5. Nge2 Bc5 6. O-O
+) 4. d3 Bc5 ( 4... d6 ) ( 4... Bb4 5. Ne2 O-O 6. O-O ) ( 4... h6 ) ( 4... Be7
+5. Nge2 d6 ) 5. Bg5 h6 ( 5... O-O 6. Nd5 Be7 7. Nxe7+ Qxe7 8. Ne2 ) ( 5... d6
+6. Nd5 ) 6. Bxf6 Qxf6 7. Qf3 Qxf3 8. Nxf3 *

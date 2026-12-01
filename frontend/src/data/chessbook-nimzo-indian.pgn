@@ -1,0 +1,12 @@
+[Event "Chessbook Nimzo-Indian Defense repertoire (1400-1600)"]
+[Site "https://chessbook.com/courses/nimzo-indian"]
+[Annotator "Chessbook"]
+[Result "*"]
+
+1. d4 Nf6 2. c4 ( 2. Bf4 c5 3. e3 ( 3. c3 cxd4 4. cxd4 Qb6 ) ( 3. Nf3 cxd4
+4. Nxd4 e5 5. Bxe5 Qa5+ ) ( 3. dxc5 e6 ) ( 3. Nc3 cxd4 ) 3... cxd4 4. exd4 Qb6
+5. b3 d5 ) ( 2. Nf3 c5 3. Bf4 ( 3. e3 cxd4 4. exd4 g6 ) ( 3. dxc5 e6 ) ( 3. c3
+cxd4 4. cxd4 g6 ) ) ( 2. Nc3 c5 3. d5 ( 3. dxc5 e6 ) ( 3. Bf4 ) 3... g6 4. e4 d6
+) ( 2. e3 g6 3. Nf3 Bg7 ) ( 2. Bg5 g6 ) 2... e6 3. Nc3 ( 3. Nf3 c5 ) 3... Bb4
+4. Bg5 ( 4. Nf3 c5 ) ( 4. Bd2 c5 ) ( 4. a3 Bxc3+ 5. bxc3 Ne4 ) ( 4. Qc2 c5 )
+4... c5 *

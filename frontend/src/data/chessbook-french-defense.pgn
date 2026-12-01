@@ -1,0 +1,24 @@
+[Event "Chessbook French Defense repertoire (1400-1600)"]
+[Site "https://chessbook.com/courses/french-defense"]
+[Annotator "Chessbook"]
+[Result "*"]
+
+1. e4 e6 2. d4 ( 2. Nf3 d5 3. exd5 ( 3. e5 c5 4. d4 ( 4. c3 Qb6 5. d4 Nc6 6. Be2
+( 6. Be3 Qxb2 7. Nbd2 c4 ) ( 6. Bd3 Nh6 ) ( 6. b3 cxd4 7. cxd4 Bb4+ 8. Bd2 Nxd4
+) ( 6. Na3 cxd4 ) ( 6. a3 a5 ) 6... Nge7 7. O-O cxd4 8. cxd4 Nf5 ) 4... Qb6
+5. c3 ( 5. Nc3 Nc6 6. Bb5 cxd4 ) ( 5. Be3 Qxb2 6. Nbd2 c4 ) ( 5. dxc5 Bxc5 ) ) (
+3. Nc3 Nf6 4. e5 Nfd7 5. d4 c5 ) ( 3. d4 dxe4 ) 3... exd5 4. d4 ( 4. Nc3 Nf6
+5. d4 Bd6 6. Bg5 ( 6. Bd3 O-O 7. O-O Bg4 ) ( 6. Be2 O-O ) ( 6. Bb5+ c6 ) 6... c6
+7. Bd3 O-O 8. O-O Bg4 9. h3 Bh5 ) ( 4. Bb5+ c6 ) ( 4. Qe2+ Be7 ) ( 4. Be2 Nf6
+5. d4 Bd6 6. O-O ( 6. Nc3 ) 6... O-O ) 4... Nf6 5. Nc3 ( 5. Bd3 Bd6 6. O-O (
+6. Nc3 ) ( 6. Bg5 O-O 7. O-O Bg4 ) 6... O-O 7. Bg5 ( 7. Nc3 ) ) ( 5. Bg5 Bd6
+6. Nc3 ( 6. Bd3 ) ) ( 5. Be2 ) ( 5. c4 Bb4+ 6. Nc3 O-O ) ( 5. Bb5+ c6 ) ( 5. c3
+Bd6 ) ) ( 2. Nc3 d5 3. d4 ( 3. exd5 exd5 4. d4 ( 4. Nf3 ) 4... Nf6 5. Nf3 (
+5. Bg5 Be6 6. Nf3 Nbd7 ) ) ( 3. Nf3 ) 3... Nf6 4. e5 ( 4. Bg5 Be7 ) 4... Nfd7
+5. Nf3 ( 5. f4 c5 6. Nf3 Qb6 ) ) ( 2. Bc4 d5 3. exd5 exd5 4. Bb3 a5 5. a3 (
+5. a4 Nf6 ) 5... Nf6 ) ( 2. f4 d5 3. e5 ( 3. exd5 exd5 4. Nf3 Nf6 ) 3... c5
+4. Nf3 Qb6 ) ( 2. e5 d6 3. exd6 ( 3. Nf3 dxe5 4. Nxe5 Nd7 ) 3... Bxd6 ) ( 2. d3
+d5 3. exd5 exd5 ) ( 2. c4 c5 ) ( 2. Qf3 d5 ) 2... d5 3. e5 ( 3. exd5 exd5 4. Nf3
+( 4. Nc3 ) ( 4. c4 Nf6 5. Nf3 ) ( 4. Bd3 Nf6 5. Nf3 ) ) ( 3. Nc3 ) ( 3. Nd2 Nf6
+4. e5 Nfd7 5. Bd3 c5 6. c3 cxd4 7. cxd4 Nc6 ) ( 3. Nf3 ) 3... c5 4. c3 ( 4. Nf3
+) 4... Qb6 5. Nf3 *

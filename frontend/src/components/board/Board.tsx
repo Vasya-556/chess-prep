@@ -6,7 +6,6 @@ import {
   useEffect,
 } from "react"
 import { appConfig } from "../../configs";
-import londonSystem from "../../data/chessbook-london-1400-1600.pgn?raw";
 import { chessTypes } from "../../types";
 import { 
   chessEngine,
@@ -17,12 +16,12 @@ import {
   messageStore,
   gameStateStore,
  } from "../../stores";
+import * as chessData from "../../data/index";
 
-type BoardProps = {
-  side: "white" | "black"
-}
+function Board() {
+  const [side, setSide] = useState<"white" | "black">("white");
+  const [opening, setOpening] = useState<keyof typeof chessData>("english");
 
-function Board({ side }: BoardProps) {
   const [mode, setMode] = useState<"ai" | "training" | "practice">("ai");
   const [currentTurn, setCurrentTurn] = useState<"white" | "black">("white");
   const [selectedSquare, setSelectedSquare] = useState<{row: number, col: number} | null>(null);
@@ -58,8 +57,8 @@ function Board({ side }: BoardProps) {
       blackQueenSide: true,
     }
   }), [initialBoard, promotion]);
-  const [history] = useState<chessTypes.HistoryLine[]>(() => {
-    const moveSet = chessHistory.PGNParser(londonSystem, initialGameState);
+  const [history, setHistory] = useState<chessTypes.HistoryLine[]>(() => {
+    const moveSet = chessHistory.PGNParser(chessData[opening], initialGameState);
     
     return chessHistory.buildHistory(moveSet, initialGameState);
   });
@@ -559,8 +558,94 @@ function Board({ side }: BoardProps) {
     }
   }, [handleGoPrevious, handleGoNext]);
 
+  useEffect(() => {
+    setHistory(() => {
+      const moveSet = chessHistory.PGNParser(chessData[opening], initialGameState);
+    
+      return chessHistory.buildHistory(moveSet, initialGameState);  
+    });
+  }, [opening])
+
   return (
     <div className={styles.container}>
+      <div>
+        <div>
+          <h2>Choose a side</h2>
+          <label htmlFor="white-side">White</label>
+          <input 
+            type="radio"
+            id="white-side"
+            name="side"
+            defaultChecked={true}
+            onChange={() => {
+              setSide("white");
+              handleRestart();
+              setOpening("english");
+              setBoardFlip("white");
+            }}
+          />
+          <label htmlFor="black-side">Black</label>
+          <input 
+            type="radio"
+            id="black-side"
+            name="side"
+            onChange={() => {
+              setSide("black");
+              handleRestart();
+              setOpening("acceleratedDragon");
+              setBoardFlip("black");
+            }}
+          />
+        </div>
+        <div>
+          <h2>Choose an opening</h2>
+          {
+            side === "white"
+              ?
+              <select 
+                name="opening"
+                onChange={(e) => {
+                  setOpening(e.target.value as keyof typeof chessData);
+                  handleRestart();
+                }}
+                >
+                <option value="english">English Opening</option>
+                <option value="italian">Italian Game</option>
+                <option value="jobavaLondon">Jobava London</option>
+                <option value="kingsGambit">King's Gambit</option>
+                <option value="london">London System</option>
+                <option value="queensGambit">Queen's Gambit</option>
+                <option value="ruyLopez">Ruy Lopez</option>
+                <option value="scotch">Scotch Game</option>
+                <option value="vienna">Vienna Game</option>
+              </select>
+              :
+              <select 
+                name="opening"
+                onChange={(e) => {
+                  setOpening(e.target.value as keyof typeof chessData);
+                  handleRestart();
+                }}
+                >
+                <option value="acceleratedDragon">Accelerated Dragon</option>
+                <option value="caroKann">Caro-Kann Defense</option>
+                <option value="dutch">Dutch Defense</option>
+                <option value="frenchDefense">French Defense</option>
+                <option value="grunfeld">Grünfeld Defense</option>
+                <option value="kingsIndian">King's Indian Defense</option>
+                <option value="nimzoIndian">Nimzo-Indian Defense</option>
+                <option value="openGame">Open Game</option>
+                <option value="pirc">Pirc Defense</option>
+                <option value="queensGambitAccepted">Queen's Gambit Accepted</option>
+                <option value="queensGambitDeclined">Queen's Gambit Declined</option>
+                <option value="scandinavian">Scandinavian Defense</option>
+                <option value="sicilianDragon">Sicilian Dragon</option>
+                <option value="najdorf">Sicilian Najdorf</option>
+                <option value="slav">Slav Defense</option> 
+              </select>
+          }
+        </div>
+      </div>
       <div>
         <h2>Pick a mode: </h2>
         <label htmlFor="mode-ai">VS AI</label>
