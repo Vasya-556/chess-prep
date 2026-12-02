@@ -17,6 +17,9 @@ import {
   gameStateStore,
  } from "../../stores";
 import * as chessData from "../../data/index";
+import Button from "../button/Button";
+import Input from "../input/Input";
+import Select from "../select/Select";
 
 function Board() {
   const [side, setSide] = useState<"white" | "black">("white");
@@ -57,11 +60,43 @@ function Board() {
       blackQueenSide: true,
     }
   }), [initialBoard, promotion]);
+
   const [history, setHistory] = useState<chessTypes.HistoryLine[]>(() => {
     const moveSet = chessHistory.PGNParser(chessData[opening], initialGameState);
     
     return chessHistory.buildHistory(moveSet, initialGameState);
   });
+
+  const whiteOptions = [
+    { value: "english", label: "English Opening" },
+    { value: "italian", label: "Italian Game" },
+    { value: "jobavaLondon", label: "Jobava London" },
+    { value: "kingsGambit", label: "King's Gambit" },
+    { value: "london", label: "London System" },
+    { value: "queensGambit", label: "Queen's Gambit" },
+    { value: "ruyLopez", label: "Ruy Lopez" },
+    { value: "scotch", label: "Scotch Game" },
+    { value: "vienna", label: "Vienna Game" },
+  ];
+
+  const blackOptions = [
+    { value: "acceleratedDragon", label: "Accelerated Dragon" },
+    { value: "caroKann", label: "Caro-Kann Defense" },
+    { value: "dutch", label: "Dutch Defense" },
+    { value: "frenchDefense", label: "French Defense" },
+    { value: "grunfeld", label: "Grünfeld Defense" },
+    { value: "kingsIndian", label: "King's Indian Defense" },
+    { value: "nimzoIndian", label: "Nimzo-Indian Defense" },
+    { value: "openGame", label: "Open Game" },
+    { value: "pirc", label: "Pirc Defense" },
+    { value: "queensGambitAccepted", label: "Queen's Gambit Accepted" },
+    { value: "queensGambitDeclined", label: "Queen's Gambit Declined" },
+    { value: "scandinavian", label: "Scandinavian Defense" },
+    { value: "sicilianDragon", label: "Sicilian Dragon" },
+    { value: "najdorf", label: "Sicilian Najdorf" },
+    { value: "slav", label: "Slav Defense" },
+  ];
+
   const getHistoryState = (lineIndex: number, positionIndex: number) => {
     let currentState = { ...initialGameState };
 
@@ -455,6 +490,32 @@ function Board() {
     worker.postMessage({
       depth, state: workerState, currentTurn
     })
+  };
+
+  const handleSelect = (e?: React.BaseSyntheticEvent) => {
+    e?.preventDefault();
+
+    const currentMove = history[activeLineIndex].moves[historyIndex];
+    const currentPosition = getHistoryState(activeLineIndex, historyIndex);
+    const variations = getAvailableVatiations(history, activeLineIndex, historyIndex);
+
+    return [
+      {
+        value: String(activeLineIndex),
+        label: 
+            currentMove
+              ? chessHistory.moveToNotation(currentMove, null, currentPosition)
+              : "End of line"
+      },
+      ...variations.map((variation) => {
+        const positionState = getHistoryState(variation.lineIndex, historyIndex);
+
+        return {
+          value: String(variation.lineIndex),
+          label: chessHistory.moveToNotation(variation.move, null, positionState)
+        }
+      })
+    ]
   }
 
   useEffect(() => {
@@ -544,9 +605,9 @@ function Board() {
       <div className={styles.controlls}>
         <div className={styles.sidePicker}>
           <h2>Choose a side</h2>
-          <label htmlFor="white-side">White</label>
-          <input 
-            type="radio"
+          <Input 
+            label="White"
+            category="radio"
             id="white-side"
             name="side"
             defaultChecked={true}
@@ -557,9 +618,9 @@ function Board() {
               setBoardFlip("white");
             }}
           />
-          <label htmlFor="black-side">Black</label>
-          <input 
-            type="radio"
+          <Input 
+            label="Black"
+            category="radio"
             id="black-side"
             name="side"
             onChange={() => {
@@ -570,203 +631,142 @@ function Board() {
             }}
           />
         </div>
-        <div className={styles.openingPicker}>
-          <h2>Choose an opening</h2>
-          {
-            side === "white"
-              ?
-              <select 
+        {
+          mode !== "ai"
+          ? <div className={styles.openingPicker}>
+            <h2>Choose an opening</h2>
+            {
+              <Select
                 name="opening"
+                options={side === "white" ? whiteOptions : blackOptions}
                 onChange={(e) => {
                   setOpening(e.target.value as keyof typeof chessData);
                   handleRestart();
                 }}
-                >
-                <option value="english">English Opening</option>
-                <option value="italian">Italian Game</option>
-                <option value="jobavaLondon">Jobava London</option>
-                <option value="kingsGambit">King's Gambit</option>
-                <option value="london">London System</option>
-                <option value="queensGambit">Queen's Gambit</option>
-                <option value="ruyLopez">Ruy Lopez</option>
-                <option value="scotch">Scotch Game</option>
-                <option value="vienna">Vienna Game</option>
-              </select>
-              :
-              <select 
-                name="opening"
-                onChange={(e) => {
-                  setOpening(e.target.value as keyof typeof chessData);
-                  handleRestart();
-                }}
-                >
-                <option value="acceleratedDragon">Accelerated Dragon</option>
-                <option value="caroKann">Caro-Kann Defense</option>
-                <option value="dutch">Dutch Defense</option>
-                <option value="frenchDefense">French Defense</option>
-                <option value="grunfeld">Grünfeld Defense</option>
-                <option value="kingsIndian">King's Indian Defense</option>
-                <option value="nimzoIndian">Nimzo-Indian Defense</option>
-                <option value="openGame">Open Game</option>
-                <option value="pirc">Pirc Defense</option>
-                <option value="queensGambitAccepted">Queen's Gambit Accepted</option>
-                <option value="queensGambitDeclined">Queen's Gambit Declined</option>
-                <option value="scandinavian">Scandinavian Defense</option>
-                <option value="sicilianDragon">Sicilian Dragon</option>
-                <option value="najdorf">Sicilian Najdorf</option>
-                <option value="slav">Slav Defense</option> 
-              </select>
-          }
-        </div>
-      </div>
-      <div className={styles.modePicker}>
-        <h2>Pick a mode: </h2>
-        <label htmlFor="mode-ai">VS AI</label>
-        <input 
-          type="radio"
-          id="mode-ai"
-          name="mode"
-          defaultChecked={true}
-          onChange={() => {
-            setMode("ai")
-            handleRestart();
-          }}
-        />
-        <label htmlFor="mode-training">Training</label>
-        <input 
-          type="radio"
-          id="mode-training"
-          name="mode"
-          onChange={() => {
-            setMode("training");
-            handleRestart();
-          }}
-        />
-        <label htmlFor="mode-practice">Practice</label>
-        <input 
-          type="radio"
-          id="mode-practice"
-          name="mode"
-          onChange={() => {
-            setMode("practice");
-            handleRestart();
-          }}
-        />
-      </div>
-      <div className={styles.controllsContainer}>
-        <button onClick={handleRestart}>Restart</button>
-        <button onClick={handleFlipBoard}>Flip board</button>
-          <div>
-            <p>Turn: {currentTurn}</p>
-            <p>Game status: {gameStatus === null ? "Game" : gameStatus}</p>
+              />
+            }
           </div>
+          : <></>  
+        }
+        <div className={styles.modePicker}>
+          <h2>Pick a mode: </h2>
+          <Input 
+            label="Vs AI"
+            category="radio"
+            id="mode-ai"
+            name="mode"
+            defaultChecked={true}
+            onChange={() => {
+              setMode("ai")
+              handleRestart();
+            }}
+          />
+          <Input 
+            label="Training"
+            category="radio"
+            id="mode-training"
+            name="mode"
+            onChange={() => {
+              setMode("training");
+              handleRestart();
+            }}
+          />
+          <Input 
+            label="Practice"
+            category="radio"
+            id="mode-practice"
+            name="mode"
+            onChange={() => {
+              setMode("practice");
+              handleRestart();
+            }}
+          />
+        </div>
+        <div className={styles.controllsContainer}>
+          <Button onClick={handleRestart} text="Restart"/>
+          <Button onClick={handleFlipBoard} text="Flip board"/>
+            <div>
+              <p>Turn: {currentTurn}</p>
+              <p>Game status: {gameStatus === null ? "Game" : gameStatus}</p>
+            </div>
+        </div>
       </div>
       {
         mode === "ai"
         ? 
         <div className={styles.aiMode}>
           <div>
-            <label>Depth</label>
-            <input 
-              type="range"
+            <Input 
+              label="Depth"
+              category="range"
               min={1}
               max={5}
               value={depth}
               onChange={(e) => setDepth(Number(e.target.value))}
-            ></input>
+            />
           </div>
           <div className={styles.board}>
             {displayBoard(board)}
           </div>
-          <div>
+          <div className={styles.promotionContainer}>
             <h2>Choose a promotion pawn</h2>
-            <label htmlFor="promotion-queen">Queen</label>
-            <input 
-              type="radio"
-              id="promotion-queen"
-              name="promotion"
-              checked={promotion === "queen"}
-              onChange={() => gameState.setPromotion("queen")}
-            />
-            <br/>
-            <label htmlFor="promotion-rook">Rook</label>
-            <input 
-              type="radio"
-              id="promotion-rook"
-              name="promotion"
-              checked={promotion === "rook"}
-              onChange={() => gameState.setPromotion("rook")}
-            />
-            <br/>
-            <label htmlFor="promotion-bishop">Bishop</label>
-            <input 
-              type="radio"
-              id="promotion-bishop"
-              name="promotion"
-              checked={promotion === "bishop"}
-              onChange={() => gameState.setPromotion("bishop")}
-            />
-            <br/>
-            <label htmlFor="promotion-knight">Knight</label>
-            <input 
-              type="radio"
-              id="promotion-knight"
-              name="promotion"
-              checked={promotion === "knight"}
-              onChange={() => gameState.setPromotion("knight")}
-            />
+            <div className={styles.promotionPicker}>
+              <Input 
+                label="Queen"
+                category="radio"
+                id="promotion-queen"
+                name="promotion"
+                checked={promotion === "queen"}
+                onChange={() => gameState.setPromotion("queen")}
+              />
+              <Input 
+                label="Rook"
+                category="radio"
+                id="promotion-rook"
+                name="promotion"
+                checked={promotion === "rook"}
+                onChange={() => gameState.setPromotion("rook")}
+              />
+              <Input 
+                label="Bishop"
+                category="radio"
+                id="promotion-bishop"
+                name="promotion"
+                checked={promotion === "bishop"}
+                onChange={() => gameState.setPromotion("bishop")}
+              />
+              <Input 
+                label="Knight"
+                category="radio"
+                id="promotion-knight"
+                name="promotion"
+                checked={promotion === "knight"}
+                onChange={() => gameState.setPromotion("knight")}
+              />
+            </div>
           </div>
         </div> 
         :
-        <>
+        <div className={styles.trainingMode}>
           {
             mode === "training" 
             ?
-            <div className={styles.trainingMode}>
-              <button onClick={handleGoNext}>Next</button>
-              <button onClick={handleGoPrevious}>Previous</button>
-              <select
+            <div className={styles.trainingModeControlls}>
+              <Button onClick={handleGoPrevious} text="Previous"/>
+              <Select
                 name="variations"
-                value={activeLineIndex}
-                onChange={(e) => handleSelectLine(history, initialBoard, activeLineIndex, Number(e.target.value), historyIndex)}>
-                {(() => {
-                  const currentMove = history[activeLineIndex].moves[historyIndex];
-
-                  const currentPosition = getHistoryState(activeLineIndex, historyIndex);
-                  
-                  const variations = getAvailableVatiations(history, activeLineIndex, historyIndex);
-
-                  return (
-                    <>
-                      <option value={activeLineIndex}>
-                        {
-                          currentMove
-                            ? chessHistory.moveToNotation(currentMove, null, currentPosition)
-                            : "End of line"
-                        }
-                      </option>
-                      {
-                        variations.map(variation => {
-                          const positionState = getHistoryState(variation.lineIndex, historyIndex);
-                          
-                          return (
-                            <option key={variation.lineIndex} value={variation.lineIndex}>
-                              {chessHistory.moveToNotation(variation.move, null, positionState)}
-                            </option>
-                          );
-                        })
-                      }
-                    </>
-                  )
-                })()}
-              </select>
+                value={String(activeLineIndex)}
+                onChange={(e) => handleSelectLine(history, initialBoard, activeLineIndex, Number(e.target.value), historyIndex)}
+                options={handleSelect()}
+              />
+              <Button onClick={handleGoNext} text="Next"/>
             </div> 
             : <></>
           }
           <div className={styles.board}>
             {displayBoard(mode === "practice" ? board : historyBoard)}
           </div>
-        </>
+        </div>
       }
     </div>
   )
