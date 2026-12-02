@@ -1,11 +1,23 @@
 .container {
-
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5em;
 }
 
-.errorMessage {
+@media (min-width: 768px) {
+    .container {
+        flex-direction: row;
+    }
+}
 
+.errorMessage h1 {
+    color: red;
 }
 
 .howToUse {
-
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
 }

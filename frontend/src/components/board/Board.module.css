@@ -1,18 +1,24 @@
 .container {
-    --square-size: 30px;
+    --square-size: 40px;
     --piece-size: calc(var(--square-size)*0.6);
+    display: flex;
+    gap: 2em;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
 }
 
 @media (min-width: 768px) {
     .container {
-        --square-size: 40px;
+        --square-size: 50px;
         --piece-size: calc(var(--square-size)*0.6);
+        flex-direction: row;
     }
 }
 
 @media (min-width: 1024px) {
     .container {
-        --square-size: 50px;
+        --square-size: 70px;
         --piece-size: calc(var(--square-size)*0.6);
     }
 }
@@ -37,19 +43,19 @@
 }
 
 .selectedSquare {
-    background-color: yellow;
+    background-color: #E8C547;
 }
 
 .highlightedSquare {
-    background-color: blue;
+    background-color: #5B9BD5;
 }
 
 .lightSquare {
-    background-color: red;
+    background-color: #AEBBC7;
 }
 
 .darkSquare {
-    background-color: green;
+    background-color: #465565;
 }
 
 .chessPiece {
@@ -76,37 +82,62 @@
 }
 
 .container {
-
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 .controlls {
-
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
 }
 
-.sidePicker {
-
-}
-
-.openingPicker {
-
+.sidePicker, .openingPicker, .modePicker, .controllsContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 0.5em;
 }
 
 .modePicker {
-
-}
-
-.controllsContainer {
-
+    margin: 0.5em;
 }
 
 .aiMode {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 1em;
+}
 
+.promotionPicker {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: row;
+    gap: 1em;
 }
 
 .board {
-
+    border: 1px solid var(--color-border);
 }
 
 .trainingMode {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 1em;
+}
 
+.trainingModeControlls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: row;
+    gap: 1em;
 }

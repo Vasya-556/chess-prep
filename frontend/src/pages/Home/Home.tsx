@@ -2,6 +2,7 @@ import Board from "../../components/board/Board";
 import styles from "./Home.module.css";
 import { messageStore } from "../../stores";
 import { useState } from "react";
+import Button from "../../components/button/Button";
 
 function Home() {
   const message = messageStore();
@@ -13,13 +14,13 @@ function Home() {
         {
           message.text !== ""
           ? <div>
-            <p>{message.text}</p>
+            <h1>{message.text}</h1>
           </div>
           : <></>
         }
       </div>
       <div className={styles.howToUse}>
-        <button onClick={() => setIsHowToUse(curr => !curr)}>How to use</button>
+        <Button onClick={() => setIsHowToUse(curr => !curr)} text="How to use"/>
         {
           isHowToUse ?
           <div>
@@ -30,7 +31,7 @@ function Home() {
             <p>You can play against ai or train your opening knowledge.</p>
 
             <h2>VS AI</h2>
-            <p>You can play against simple ai, you can also select depth at what it calculates moves.</p>
+            <p>You can play against simple ai, you can also select depth.</p>
 
             <h2>Training</h2>
             <h3>Choose an opening</h3>
@@ -40,7 +41,8 @@ function Home() {
             <h2>Practice</h2>
             <h3>Choose an opening</h3>
             <p>Select one of the opening from list.</p>
-            <p>You will begin with following the initial line, then after openings ends you will move back and follow the next line(if openings contains variations).</p>
+            <p>You will begin with following the initial line</p>
+            <p>then after openings ends you will move back and follow the next line.</p>
           </div>
           : <></>
         }

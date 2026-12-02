@@ -1,0 +1,16 @@
+.container select{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 0.25em;
+    border: 1px solid var(--color-border);
+    cursor: pointer;
+    color: var(--color-font);
+    background-color: var(--color-purple);
+    transition: filter 0.2s ease;   
+}
+
+.container select:hover {
+    filter: brightness(1.2);
+}
