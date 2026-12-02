@@ -26,7 +26,7 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
-      #     npm test -- --run
+          npm test -- --run
       
       - name: Frontend deploy
         working-directory: frontend
