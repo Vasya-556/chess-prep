@@ -4,7 +4,7 @@ import { chessEngine } from ".";
 const generateTable = () => {
     // 12 piece types, 64 possible squares, 16 enpassant targets, 6 castling rights + 1 for turn
     const array = new BigUint64Array(12 * 64 + 16 + 6 + 1);
-    self.crypto.getRandomValues(array);
+    globalThis.crypto.getRandomValues(array);
 
     return array;
 }
