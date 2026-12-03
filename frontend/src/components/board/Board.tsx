@@ -114,6 +114,37 @@ function Board() {
     return currentState;
   }
 
+  const playSound = (type: "check" | "checkmate" | "capture" | "move" | "draw") => {
+    const audio = new Audio(`${appConfig.isProd ? "" : "chess-prep/"}sounds/${type}.mp3`);
+
+    audio.play();
+  }
+
+  const playSoundEffect = (board: chessTypes.Piece[][], move: chessTypes.Move, status: "check" | "checkmate" | "stalemate" | null, enPassantTarget: [number, number] | null) => {
+    switch (status) {
+      case "check": 
+        playSound("check");
+        break;
+
+      case "checkmate": 
+        playSound("checkmate");
+        break;
+
+      case "stalemate": 
+        playSound("draw");
+        break;
+
+      default:
+        if (board[move.to[0]][move.to[1]].type !== "none" || enPassantTarget) {
+          playSound("capture");
+        }
+        else {
+          playSound("move");
+        }
+        break;
+    }
+  }
+
   const displayBoard = (board: chessTypes.Piece[][]) => {
     const result = [];
     for (let i = boardFlip === "white" ? 0 : board.length - 1; 
@@ -264,6 +295,8 @@ function Board() {
 
     const status = chessEngine.getGameStatus({...gameState, board: newBoard, enPassantTarget: newEnPassantTarget, castlingRights: newCastlingRights}, currentTurn === "white" ? "black" : "white");
     
+    playSoundEffect(board, requestedMove, status, enPassantTarget);
+    
     setCurrentTurn(currentTurn === "white" ? "black" : "white");
     setSelectedSquare(null);
     setSelectedLegalMoves([]);
@@ -337,6 +370,10 @@ function Board() {
 
     if (historyIndex > 0) {
       const position = getHistoryPosition(history, initialBoard, activeLineIndex, historyIndex - 1);
+      const move = history[activeLineIndex].moves[historyIndex];
+      const state = getHistoryState(activeLineIndex, historyIndex);
+
+      playSoundEffect(historyBoard, move, state.gameStatus, enPassantTarget);
       
       setHistoryIndex(curr => curr - 1);
 
@@ -349,6 +386,10 @@ function Board() {
 
     if (historyIndex < history[activeLineIndex].moves.length) {
       const position = getHistoryPosition(history, initialBoard, activeLineIndex, historyIndex + 1);
+      const move = history[activeLineIndex].moves[historyIndex];
+      const state = getHistoryState(activeLineIndex, historyIndex);
+
+      playSoundEffect(historyBoard, move, state.gameStatus, enPassantTarget);
 
       setHistoryIndex(curr => curr + 1);
 
