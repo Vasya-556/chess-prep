@@ -181,6 +181,7 @@ function Board() {
             : <img
               className={styles.chessPiece}
               src={`${appConfig.isProd ? "" : "chess-prep/"}assets/${board[i][j].color}_${board[i][j].type}.svg`}
+              alt={`${board[i][j].color}_${board[i][j].type}`}
             />
         }</div>);
       }
